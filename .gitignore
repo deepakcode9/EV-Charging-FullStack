@@ -23,6 +23,7 @@ dist-ssr
 *.zip
 server/data/*.tmp
 server/data/test-*
+.github/
 
 # Editor & OS files
 .vscode/*
