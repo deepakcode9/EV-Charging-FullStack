@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -229,6 +229,24 @@ export function StationMap({
   const defaultLat = userLocation?.latitude ?? 28.6139;
   const defaultLng = userLocation?.longitude ?? 77.209;
   const initialCenter: [number, number] = center || [defaultLat, defaultLng];
+  const lastUserCoordRef = useRef<string>('');
+
+  // Automatically zoom & fly to user's live GPS location when acquired or updated
+  useEffect(() => {
+    if (center || selectedStationId) return;
+    if (userLocation && typeof userLocation.latitude === 'number' && typeof userLocation.longitude === 'number') {
+      const coordKey = `${userLocation.latitude.toFixed(4)},${userLocation.longitude.toFixed(4)}`;
+      if (lastUserCoordRef.current !== coordKey) {
+        lastUserCoordRef.current = coordKey;
+        setActiveHub('Near Me');
+        setFlyBounds(null);
+        setFlyTarget({
+          center: [userLocation.latitude, userLocation.longitude],
+          zoom: 14,
+        });
+      }
+    }
+  }, [userLocation?.latitude, userLocation?.longitude, center, selectedStationId]);
 
   // Auto-select station from props
   useEffect(() => {
@@ -244,9 +262,9 @@ export function StationMap({
     }
   }, [selectedStationId, stations]);
 
-  // Auto-fit bounds when stations prop changes to a filtered subset (e.g. from state or query filters)
+  // Auto-fit bounds only when no user location is provided or explicitly browsing all stations
   useEffect(() => {
-    if (center || selectedStationId) return;
+    if (center || selectedStationId || userLocation) return;
     if (!stations || stations.length === 0) return;
     if (stations.length < 5000 && stations.length > 1) {
       const lats = stations.map((s) => s.latitude).filter((l) => typeof l === 'number' && !isNaN(l) && l > 0);
@@ -264,7 +282,7 @@ export function StationMap({
     } else if (stations.length >= 5000) {
       setFlyBounds(null);
     }
-  }, [stations, center, selectedStationId]);
+  }, [stations, center, selectedStationId, userLocation]);
 
   // Switch to Google map engine if valid key is available
   useEffect(() => {
@@ -513,7 +531,7 @@ export function StationMap({
       setFlyBounds(null);
       setFlyTarget({
         center: [userLocation.latitude, userLocation.longitude],
-        zoom: 12,
+        zoom: 14,
       });
     }
   };
@@ -735,6 +753,20 @@ export function StationMap({
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider bg-background/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-border shadow-xs shrink-0 flex items-center gap-1">
           <Sparkles className="h-3 w-3 text-primary" /> India Hubs:
         </span>
+        {userLocation && (
+          <button
+            type="button"
+            onClick={recenterToUser}
+            className={`px-3 py-1 rounded-full text-[11px] font-semibold border shadow-xs shrink-0 transition-all flex items-center gap-1.5 ${
+              activeHub === 'Near Me'
+                ? 'bg-primary text-primary-foreground border-primary shadow-primary/20 shadow-md font-bold'
+                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5 animate-spin-slow text-emerald-500" />
+            <span>📍 My Location</span>
+          </button>
+        )}
         {INDIA_HUBS.map((hub) => {
           const isActive = activeHub === hub.name;
           return (
@@ -764,7 +796,7 @@ export function StationMap({
               lat: flyTarget ? flyTarget.center[0] : initialCenter[0],
               lng: flyTarget ? flyTarget.center[1] : initialCenter[1],
             }}
-            zoom={flyTarget?.zoom ?? (center ? 14 : 11)}
+            zoom={flyTarget?.zoom ?? (center ? 14 : userLocation ? 14 : 11)}
             options={{
               disableDefaultUI: true,
               zoomControl: true,
@@ -866,7 +898,7 @@ export function StationMap({
           /* ENGINE 2: Leaflet with Official Google Maps Raster Tiles Engine */
           <MapContainer
             center={initialCenter}
-            zoom={center ? 14 : 6}
+            zoom={center ? 14 : userLocation ? 14 : 6}
             zoomControl={false}
             scrollWheelZoom={true}
             style={{ width: '100%', height: '100%' }}
