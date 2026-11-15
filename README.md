@@ -1,4 +1,16 @@
-# EV Charging Management System — secure email OTP
+# EV Charging Station Management System (CSMS) & Full-Stack Platform
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/deepakcode9/EV-Charging-FullStack)
+
+---
+
+### 🚀 One-Click Instant Cloud Hosting
+You can deploy this full-stack application to the cloud for free with a single click:
+1. Click the **Deploy to Render** button above (or visit **[https://render.com/deploy?repo=https://github.com/deepakcode9/EV-Charging-FullStack](https://render.com/deploy?repo=https://github.com/deepakcode9/EV-Charging-FullStack)**).
+2. Render will automatically read `render.yaml`, install dependencies, compile the React 18 production bundle, and launch the CSMS Express backend.
+3. Your application will be live at an instant public HTTPS URL!
+
+---
 
 This is the React/Vite/TypeScript + Express/Nodemailer project whose backend is server/server.cjs. Its development frontend is **http://localhost:8081** and API port is **5000**. The other Desktop project at port 8080 is a different checkout.
 
