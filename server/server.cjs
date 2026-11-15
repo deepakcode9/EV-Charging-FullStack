@@ -1121,6 +1121,16 @@ function createBackend({
     });
   });
 
+  // Serve compiled production frontend when dist exists
+  const distPath = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
   return app;
 }
 
