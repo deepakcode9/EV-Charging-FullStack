@@ -108,7 +108,7 @@ function AppSidebarContent() {
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
                     <a
-                      href="http://localhost:5000/"
+                      href="/csms"
                       target="_blank"
                       rel="noreferrer"
                       className="hover:bg-sidebar-accent flex items-center text-emerald-600 dark:text-emerald-400 font-semibold"
@@ -200,19 +200,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="flex items-center gap-2">
-              <a
-                href="http://localhost:5000/"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 text-xs font-medium rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all shrink-0"
-                title="Open Built-in Backend Control System (Port 5000)"
-              >
-                <Zap className="h-3.5 w-3.5 fill-emerald-500/20" />
-                <span className="hidden xs:inline">Backend</span>
-                <span>CSMS</span>
-                <span className="text-[10px] opacity-75 font-mono">5000 ↗</span>
-              </a>
-
               {user?.role === 'station_owner' && (
                 <Link
                   to="/station-owner"

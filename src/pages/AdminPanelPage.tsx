@@ -500,7 +500,7 @@ export default function AdminPanelPage() {
                 </Link>
 
                 <a
-                  href="http://localhost:5000/api/docs"
+                  href="/api/docs"
                   target="_blank"
                   rel="noreferrer"
                   className="p-3.5 rounded-xl bg-card border border-border hover:border-primary/50 transition-all flex items-center justify-between group"
