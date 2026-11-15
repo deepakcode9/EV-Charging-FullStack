@@ -1,0 +1,18 @@
+{
+  "short_name": "EV Charge",
+  "name": "EV Charging Station Hub",
+  "description": "Smart AI-Powered EV Charging Station Locator, Battery Monitor & Booking Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#10b981",
+  "background_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
