@@ -12,6 +12,10 @@ export interface Booking {
   user_email?: string;
   user_name?: string;
   stations?: { name: string; location: string; price_per_unit: number };
+  station_name?: string;
+  station_location?: string;
+  station_city?: string;
+  station_cpo?: string;
 }
 
 

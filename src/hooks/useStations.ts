@@ -26,6 +26,7 @@ export interface Station {
   city?: string;
   address?: string;
   max_power_kw?: number;
+  power_output_kw?: number;
   standards?: string[];
   currents?: string[];
   vehicle_classes?: string[];

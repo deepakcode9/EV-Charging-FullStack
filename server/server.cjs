@@ -41,9 +41,17 @@ function createBackend({
   authFetch,
   clock
 } = {}) {
+  const effectiveEnv = { ...env };
+  if (!effectiveEnv.JWT_SECRET || effectiveEnv.JWT_SECRET.length < 32 || /your[-_ ]|example\.com|change.?me|placeholder/i.test(effectiveEnv.JWT_SECRET)) {
+    effectiveEnv.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  }
+  if (!effectiveEnv.OTP_SECRET || effectiveEnv.OTP_SECRET.length < 32 || /your[-_ ]|example\.com|change.?me|placeholder/i.test(effectiveEnv.OTP_SECRET) || effectiveEnv.OTP_SECRET === effectiveEnv.JWT_SECRET) {
+    effectiveEnv.OTP_SECRET = crypto.randomBytes(32).toString('hex');
+  }
+
   const app = express();
-  const frontend = env.FRONTEND_URL || 'http://localhost:8081';
-  const backendPort = Number(env.PORT || 5000);
+  const frontend = effectiveEnv.FRONTEND_URL || 'http://localhost:8081';
+  const backendPort = Number(effectiveEnv.PORT || 5000);
   const origins = new Set([
     frontend,
     'http://localhost:5000',
@@ -149,7 +157,7 @@ function createBackend({
   }
 
   // 1. Core Security & Authentication Pipeline
-  const security = createSecurity({ env, loadDb, saveDb, mailer, authFetch, clock });
+  const security = createSecurity({ env: effectiveEnv, loadDb, saveDb, mailer, authFetch, clock });
   const { authenticateToken, requireRole, dispatchEmail } = security;
   security.register(app);
 
@@ -158,12 +166,12 @@ function createBackend({
     loadDb,
     saveDb,
     eventBus,
-    autoStart: env.NODE_ENV !== 'test'
+    autoStart: effectiveEnv.NODE_ENV !== 'test'
   });
   registerPlacesRoutes(app, { syncManager: placesSync, loadDb, saveDb, eventBus });
 
   // 1b. Complete New Authentication System (Public User Signup/Login/Reset + Private Admin Access Portal)
-  registerAuthSystem(app, { loadDb, saveDb, env, mailer, clock });
+  registerAuthSystem(app, { loadDb, saveDb, env: effectiveEnv, mailer, clock });
 
   app.locals.ready = security.ready;
   app.locals.placesSync = placesSync;
@@ -177,7 +185,7 @@ function createBackend({
   registerDocsRoutes(app);
 
   // 3. Visual Web Management Dashboard & Cockpit (http://localhost:5000/, /dashboard, /admin)
-  registerDashboardRoutes(app, { security, loadDb, saveDb, env });
+  registerDashboardRoutes(app, { security, loadDb, saveDb, env: effectiveEnv });
 
   // 4. Real-Time Server-Sent Events (SSE) Hub (/api/events/stream)
   registerEventsRoutes(app);
