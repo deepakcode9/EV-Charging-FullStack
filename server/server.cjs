@@ -73,15 +73,38 @@ function createBackend({
   }
 
   app.disable('x-powered-by');
-  app.use(
-    cors({
-      origin(origin, done) {
-        if (!origin || origins.has(origin)) done(null, true);
-        else done(Object.assign(new Error('Origin not allowed'), { status: 403 }));
-      },
-      credentials: true
-    })
-  );
+
+  const corsOptionsDelegate = (req, callback) => {
+    const origin = req.header('Origin');
+    let isAllowed = false;
+    if (!origin || origins.has(origin)) {
+      isAllowed = true;
+    } else {
+      try {
+        const parsed = new URL(origin);
+        const hostHeader = req.get('host');
+        if (
+          parsed.hostname === 'localhost' ||
+          parsed.hostname === '127.0.0.1' ||
+          parsed.hostname.endsWith('.onrender.com') ||
+          (hostHeader && (parsed.host === hostHeader || parsed.hostname === hostHeader)) ||
+          (effectiveEnv.RENDER_EXTERNAL_URL && parsed.origin === new URL(effectiveEnv.RENDER_EXTERNAL_URL).origin)
+        ) {
+          isAllowed = true;
+        }
+      } catch {
+        isAllowed = false;
+      }
+    }
+
+    if (isAllowed) {
+      callback(null, { origin: true, credentials: true });
+    } else {
+      callback(Object.assign(new Error('Origin not allowed'), { status: 403 }));
+    }
+  };
+
+  app.use(cors(corsOptionsDelegate));
   app.use(express.json({ limit: '64kb' }));
 
   // High-Performance Dynamic Gzip Response Compression Middleware
@@ -1116,6 +1139,16 @@ function createBackend({
     res.json(db.emails || []);
   });
 
+  // Serve compiled production frontend when dist exists
+  const distPath = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/csms')) return next();
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
   // 404 & Global Error Handling
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found' }));
   app.use((err, _req, res, _next) => {
@@ -1128,16 +1161,6 @@ function createBackend({
           : 'Server error. Check backend logs.'
     });
   });
-
-  // Serve compiled production frontend when dist exists
-  const distPath = path.resolve(__dirname, '../dist');
-  if (fs.existsSync(distPath)) {
-    app.use(express.static(distPath));
-    app.use((req, res, next) => {
-      if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/csms')) return next();
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
 
   return app;
 }
