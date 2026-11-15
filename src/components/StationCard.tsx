@@ -116,66 +116,6 @@ function StationCard({ station, recommendation, isTop }: Props) {
           </div>
         </div>
 
-        {/* Plug Types & Station Amenities */}
-        <div className="space-y-1.5 pt-1.5 border-t border-border/25 text-[11px]">
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-muted-foreground font-medium text-[10px]">Plugs:</span>
-            {meta.connectors.map((c) => (
-              <span
-                key={c}
-                className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono text-[10px] font-semibold border border-primary/20"
-              >
-                🔌 {c}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="text-muted-foreground font-medium text-[10px]">Amenities:</span>
-            {meta.amenities.slice(0, 3).map((a) => (
-              <span
-                key={a.id}
-                className="px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground text-[10px] border border-border/30"
-              >
-                {a.icon} {a.label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Quick Slot Bay Selection Chips */}
-        <div className="space-y-1.5 pt-1 border-t border-border/25">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span className="font-semibold text-foreground">Select Bay:</span>
-            <span className="text-[10px] text-primary font-medium">1-Click Reserve</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {Array.from({ length: Math.min(4, station.total_slots) }).map((_, i) => {
-              const isAvail = i < station.available_slots;
-              return (
-                <Link
-                  key={i}
-                  to={`/book/${station.id}?bay=${i + 1}`}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all border ${
-                    isAvail
-                      ? 'bg-primary/10 text-primary border-primary/25 hover:bg-primary/20'
-                      : 'bg-muted/30 text-muted-foreground/60 border-border/30 opacity-60'
-                  }`}
-                >
-                  Bay {i + 1} {isAvail ? '⚡ Open' : '🔒 In Use'}
-                </Link>
-              );
-            })}
-            {station.total_slots > 4 && (
-              <Link
-                to={`/book/${station.id}`}
-                className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-muted/50 text-muted-foreground hover:text-foreground border border-border/30"
-              >
-                +{station.total_slots - 4} more
-              </Link>
-            )}
-          </div>
-        </div>
-
         <div className="flex items-center gap-1.5 sm:gap-2 pt-1">
           <Button asChild variant="outline" size="sm" className="flex-1 text-xs h-8 px-2 border-border/40">
             <Link to={`/stations/${station.id}`}>Details</Link>

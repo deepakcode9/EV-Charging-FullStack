@@ -110,6 +110,51 @@ export default function StationDetailsPage() {
                     ))}
                   </div>
                 </div>
+
+                {/* Station Amenities */}
+                {meta.amenities.length > 0 && (
+                  <div className="space-y-1 pt-1">
+                    <span className="text-xs font-semibold text-muted-foreground">Station Amenities</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {meta.amenities.map((a) => (
+                        <span
+                          key={a.id}
+                          className="px-2 py-0.5 rounded bg-muted/60 text-foreground text-xs font-medium border border-border/40 flex items-center gap-1.5"
+                        >
+                          <span>{a.icon}</span>
+                          <span>{a.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Charging Bays Selection */}
+                <div className="space-y-1.5 pt-2 border-t border-border/30">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-muted-foreground">Select Charging Bay</span>
+                    <span className="text-[11px] text-primary font-medium">1-Click Slot Reservation</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Array.from({ length: Math.min(12, station.total_slots) }).map((_, i) => {
+                      const isAvail = i < station.available_slots;
+                      return (
+                        <Link
+                          key={i}
+                          to={`/book/${station.id}?bay=${i + 1}`}
+                          className={`p-2 rounded-lg text-xs font-semibold transition-all border flex items-center justify-between ${
+                            isAvail
+                              ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/20 hover:scale-[1.02]'
+                              : 'bg-muted/30 text-muted-foreground/60 border-border/30 opacity-60 pointer-events-none'
+                          }`}
+                        >
+                          <span>Bay {i + 1}</span>
+                          <span className="text-[10px]">{isAvail ? '⚡ Available' : '🔒 In Use'}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
               <div>
                 <div className="flex justify-between text-sm text-muted-foreground mb-1">

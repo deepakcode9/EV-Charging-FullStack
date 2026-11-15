@@ -39,7 +39,7 @@ export default function UserDashboard() {
   const [speedFilter, setSpeedFilter] = useState('all');
   const [slotsFilter, setSlotsFilter] = useState('all');
   const [vehicleFilter, setVehicleFilter] = useState<'car' | 'two_wheeler' | 'all'>('car');
-  const [sortBy, setSortBy] = useState('score');
+  const [sortBy, setSortBy] = useState('distance');
   const [radius, setRadius] = useState(50);
   const [fetchModalOpen, setFetchModalOpen] = useState(false);
 
@@ -386,6 +386,25 @@ export default function UserDashboard() {
           </div>
         </div>
 
+        {/* Top 5 Nearest Stations Header */}
+        <div className="flex items-center justify-between pt-1">
+          <div className="flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-foreground">Top 5 Nearest Charging Stations</h2>
+            <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/25 font-bold">
+              Nearest
+            </Badge>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/stations')}
+            className="text-xs text-primary hover:text-primary hover:bg-primary/10 font-semibold gap-1 h-8"
+          >
+            <span>View All ({filteredStations.length})</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+
         {/* Stations Grid */}
         {isLoading ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -396,26 +415,26 @@ export default function UserDashboard() {
         ) : (
           <>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStations.slice(0, 18).map((station, idx) => (
+              {filteredStations.slice(0, 5).map((station, idx) => (
                 <StationCard
                   key={station.id}
                   station={station}
                   recommendation={recMap.get(station.id)}
-                  isTop={idx === 0 && sortBy === 'score'}
+                  isTop={idx === 0}
                 />
               ))}
             </div>
 
-            {filteredStations.length > 18 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+            {filteredStations.length > 5 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border border-primary/20 bg-primary/5 text-xs">
                 <span className="text-muted-foreground font-medium">
-                  Showing top 18 nearest/recommended of <strong className="text-foreground">{filteredStations.length}</strong> stations.
+                  Showing top 5 nearest charging stations of <strong className="text-foreground">{filteredStations.length}</strong> available.
                 </span>
                 <Button
                   onClick={() => navigate('/stations')}
-                  className="ev-gradient text-xs font-semibold h-8 px-4 shadow-sm"
+                  className="ev-gradient text-xs font-semibold h-8 px-4 shadow-xs"
                 >
-                  View All {filteredStations.length} Stations in Directory ➔
+                  Explore All {filteredStations.length} Stations ➔
                 </Button>
               </div>
             )}
