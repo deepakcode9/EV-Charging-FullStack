@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, isSupabaseConfigured } from '@/integrations/supabase/client';
 
 export function useRealtimeStations() {
   const qc = useQueryClient();
@@ -52,19 +52,21 @@ export function useRealtimeStations() {
 
     // 2. Supabase Postgres Realtime Fallback
     let channel: any = null;
-    try {
-      channel = supabase
-        .channel('stations-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'stations' },
-          () => {
-            qc.invalidateQueries({ queryKey: ['stations'] });
-          }
-        )
-        .subscribe();
-    } catch {
-      // ignore
+    if (isSupabaseConfigured) {
+      try {
+        channel = supabase
+          .channel('stations-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'stations' },
+            () => {
+              qc.invalidateQueries({ queryKey: ['stations'] });
+            }
+          )
+          .subscribe();
+      } catch {
+        // ignore
+      }
     }
 
     return () => {
