@@ -17,6 +17,6 @@ Source: user-provided `ev-charge-hub-updated.zip`, specifically its Supabase `si
 
 Nine isolated backend test groups pass, including the existing SMTP flow. Live hosted settings check confirms reachable service, enabled email login and required confirmation. This is a connectivity check, not proof of email delivery. Actual inbox/code round trip awaits a user-specified recipient. Automated tests never send real email.
 
-No promise of unlimited free mail is made. Existing Lovable/Supabase project quotas apply. Booking emails still require an SMTP sender. If the hosted project sends magic links instead of codes, its email template must expose `{{ .Token }}`; that dashboard setting cannot be changed with the supplied publishable key.
+No promise of unlimited free mail is made. Existing Supabase project quotas apply. Booking emails still require an SMTP sender. If the hosted project sends magic links instead of codes, its email template must expose `{{ .Token }}`; that dashboard setting cannot be changed with the supplied publishable key.
 
 References: https://supabase.com/docs/guides/auth/auth-email-passwordless and https://supabase.com/docs/guides/auth/auth-smtp

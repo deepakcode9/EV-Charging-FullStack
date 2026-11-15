@@ -16,7 +16,7 @@ This is the React/Vite/TypeScript + Express/Nodemailer project whose backend is 
 
 ## Current delivery status
 
-The email OTP flow from **ev-charge-hub-updated.zip** is integrated into this project. The existing local `.env` now selects `AUTH_PROVIDER=supabase` and uses the archive's Lovable Cloud URL and publishable key. The live provider settings endpoint responds successfully, email login is enabled, and email confirmation is required. Gmail credentials are no longer needed for login with this selected provider. Actual inbox delivery has **not** been verified yet; no recipient was provided. Provider quotas and sending restrictions still apply.
+The email OTP flow from **ev-charge-hub-updated.zip** is integrated into this project. The existing local `.env` now selects `AUTH_PROVIDER=supabase` and uses the project's Supabase URL and publishable key. The live provider settings endpoint responds successfully, email login is enabled, and email confirmation is required. Gmail credentials are no longer needed for login with this selected provider. Actual inbox delivery has **not** been verified yet; no recipient was provided. Provider quotas and sending restrictions still apply.
 
 The backend requests a code from the hosted provider, validates that code and the resulting confirmed email identity with the provider, then issues this application's JWT. Existing local user IDs, bookings and profiles are retained. Provider sessions are neither returned to the frontend nor persisted. Local allow-lists still control privileged roles; client-supplied roles are ignored.
 
