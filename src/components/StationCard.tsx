@@ -21,6 +21,10 @@ function StationCard({ station, recommendation, isTop }: Props) {
   const etaMinutes = Math.max(5, Math.round(dist * 2.2));
   const meta = getStationFeatureMeta(station);
 
+  // Extract strictly the 1st line of address
+  const fullAddress = station.address || station.location || '';
+  const firstLineAddress = fullAddress.split(/\r?\n/)[0].trim();
+
   return (
     <Card className={`ev-surface hover:border-primary/40 transition-all relative border border-border/40 shadow-xs rounded-xl ${isTop ? 'ring-2 ring-primary/40' : ''}`}>
       {isTop && !meta.isTwoWheelerOnly && (recommendation?.stationScore ?? 0) > 0 && (
@@ -32,12 +36,13 @@ function StationCard({ station, recommendation, isTop }: Props) {
       )}
       <CardContent className="p-3.5 sm:p-4 pt-4 sm:pt-5 space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0 flex-1">
             <Link to={`/book/${station.id}`} className="hover:text-primary transition-colors">
-              <h3 className="font-bold text-base leading-snug text-foreground">{station.name}</h3>
+              <h3 className="font-bold text-base leading-snug text-foreground truncate">{station.name}</h3>
             </Link>
-            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" /> {station.location}
+            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 min-w-0" title={station.location}>
+              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="truncate block font-normal">{firstLineAddress}</span>
             </p>
             <div className="flex flex-wrap items-center gap-1 mt-1">
               {station.operator && (
