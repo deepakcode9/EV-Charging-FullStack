@@ -4,7 +4,6 @@ import DashboardLayout from '@/components/DashboardLayout';
 import StationCard from '@/components/StationCard';
 import StationMap from '@/components/StationMap';
 import OnlineMapFetchModal from '@/components/OnlineMapFetchModal';
-import { DeviceBatteryWidget } from '@/components/DeviceBatteryWidget';
 import { UserTutorialGuide, UserTutorialButton } from '@/components/UserTutorial';
 import { useStations } from '@/hooks/useStations';
 import { useUserBookings } from '@/hooks/useBookings';
@@ -186,9 +185,6 @@ export default function UserDashboard() {
             Nearest stations and optimal routes updating in real-time
           </span>
         </div>
-
-        {/* Connected Vehicle Battery Status Banner */}
-        <DeviceBatteryWidget />
 
         {/* Dashboard Metrics (Total Bookings & Active/Upcoming Bookings - No Top Score) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
