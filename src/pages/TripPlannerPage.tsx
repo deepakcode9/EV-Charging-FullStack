@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { EV_VEHICLES, EVVehicle } from '@/data/evVehicles';
 import { useStations } from '@/hooks/useStations';
+import { useUserLocation } from '@/hooks/useUserLocation';
 import { Link } from 'react-router-dom';
 import {
   Navigation,
@@ -24,6 +26,7 @@ import {
   ThermometerSnowflake,
   Fuel,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 
 const POPULAR_ROUTES = [
@@ -39,6 +42,7 @@ const POPULAR_ROUTES = [
 
 export default function TripPlannerPage() {
   const { data: stations = [] } = useStations();
+  const { latitude: userLat, longitude: userLng } = useUserLocation();
 
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>(EV_VEHICLES[0].id);
   const [startSoc, setStartSoc] = useState<number>(85); // 85% starting battery
@@ -47,13 +51,23 @@ export default function TripPlannerPage() {
   const [highwaySpeed, setHighwaySpeed] = useState<boolean>(true);
   const [heavyTraffic, setHeavyTraffic] = useState<boolean>(false);
 
-  // Google Maps Intercity Routing State
+  // Custom User Location & Destination Routing State
   const [selectedRoutePreset, setSelectedRoutePreset] = useState<string>('Delhi ➔ Jaipur (NH 48)');
   const [originCity, setOriginCity] = useState<string>('New Delhi');
   const [destCity, setDestCity] = useState<string>('Jaipur');
   const [routeSummary, setRouteSummary] = useState<string>('via NH 48');
   const [drivingDurationMins, setDrivingDurationMins] = useState<number>(270);
   const [isRouting, setIsRouting] = useState<boolean>(false);
+
+  const handleUseCurrentLocation = () => {
+    if (userLat && userLng) {
+      setOriginCity(`Live GPS (${userLat.toFixed(3)}°N, ${userLng.toFixed(3)}°E)`);
+      setSelectedRoutePreset('');
+    } else {
+      setOriginCity('My Location');
+      setSelectedRoutePreset('');
+    }
+  };
 
   const handleRoutePresetChange = async (presetLabel: string) => {
     setSelectedRoutePreset(presetLabel);
@@ -69,16 +83,33 @@ export default function TripPlannerPage() {
   };
 
   const fetchLiveGoogleRoute = async (origin: string, dest: string) => {
+    const origClean = origin.trim();
+    const destClean = dest.trim();
+    if (!origClean || !destClean) return;
+
     setIsRouting(true);
     try {
-      const [origGeo, destGeo] = await Promise.all([
-        fetch(`/api/maps/geocode?address=${encodeURIComponent(origin)}`).then(r => r.json()),
-        fetch(`/api/maps/geocode?address=${encodeURIComponent(dest)}`).then(r => r.json())
-      ]);
+      let origLat: number | null = null;
+      let origLng: number | null = null;
 
-      if (origGeo.lat && destGeo.lat) {
+      if (origClean.includes('Live GPS') || origClean.toLowerCase().includes('my location') || origClean.toLowerCase().includes('current location')) {
+        origLat = userLat;
+        origLng = userLng;
+      } else {
+        const origGeo = await fetch(`/api/maps/geocode?address=${encodeURIComponent(origClean)}`).then(r => r.json());
+        if (origGeo.lat && origGeo.lng) {
+          origLat = origGeo.lat;
+          origLng = origGeo.lng;
+        }
+      }
+
+      const destGeo = await fetch(`/api/maps/geocode?address=${encodeURIComponent(destClean)}`).then(r => r.json());
+      const destLat = destGeo.lat;
+      const destLng = destGeo.lng;
+
+      if (origLat && destLat) {
         const routeRes = await fetch(
-          `/api/maps/directions?originLat=${origGeo.lat}&originLng=${origGeo.lng}&destLat=${destGeo.lat}&destLng=${destGeo.lng}`
+          `/api/maps/directions?originLat=${origLat}&originLng=${origLng}&destLat=${destLat}&destLng=${destLng}`
         );
         if (routeRes.ok) {
           const routeData = await routeRes.json();
@@ -144,15 +175,18 @@ export default function TripPlannerPage() {
 
   // Suggested stops (Available stations matching route origin/destination)
   const suggestedStations = useMemo(() => {
-    const destClean = destCity.toLowerCase();
-    const origClean = originCity.toLowerCase();
+    const destClean = destCity.toLowerCase().replace(/current location|live gps|\(.*\)/gi, '').trim();
+    const origClean = originCity.toLowerCase().replace(/current location|live gps|\(.*\)/gi, '').trim();
     const matched = stations.filter(
       (s) =>
         s.is_active &&
         s.available_slots > 0 &&
-        ((s.city && (s.city.toLowerCase().includes(destClean) || s.city.toLowerCase().includes(origClean))) ||
-          (s.state && (s.state.toLowerCase().includes(destClean) || s.state.toLowerCase().includes(origClean))) ||
-          (s.location && (s.location.toLowerCase().includes(destClean) || s.location.toLowerCase().includes(origClean))))
+        ((destClean && s.city && s.city.toLowerCase().includes(destClean)) ||
+          (destClean && s.state && s.state.toLowerCase().includes(destClean)) ||
+          (destClean && s.location && s.location.toLowerCase().includes(destClean)) ||
+          (origClean && s.city && s.city.toLowerCase().includes(origClean)) ||
+          (origClean && s.state && s.state.toLowerCase().includes(origClean)) ||
+          (origClean && s.location && s.location.toLowerCase().includes(origClean)))
     );
     if (matched.length > 0) return matched.slice(0, 4);
     return stations.filter((s) => s.is_active && s.available_slots > 0).slice(0, 4);
@@ -186,11 +220,11 @@ export default function TripPlannerPage() {
                 <CardDescription className="text-xs">Configure your car model and starting parameters</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Google Maps Route Preset Selector */}
-                <div className="space-y-1.5 pb-3 border-b border-border/25">
+                {/* Choose Origin to Destination */}
+                <div className="space-y-3 pb-3 border-b border-border/25">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold flex items-center gap-1.5">
-                      <Navigation className="h-3.5 w-3.5 text-blue-500" /> Google Route & Highway
+                    <Label className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
+                      <Navigation className="h-3.5 w-3.5 text-primary" /> Route Origin & Destination
                     </Label>
                     <a
                       href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originCity)}&destination=${encodeURIComponent(destCity)}`}
@@ -199,26 +233,103 @@ export default function TripPlannerPage() {
                       className="text-[11px] text-blue-500 hover:underline flex items-center gap-0.5"
                       title="Open complete route in Google Maps navigation"
                     >
-                      <span>Google Maps App</span> ↗
+                      <span>Google Maps</span> ↗
                     </a>
                   </div>
-                  <Select value={selectedRoutePreset} onValueChange={handleRoutePresetChange}>
-                    <SelectTrigger className="h-9 text-xs border-border/40">
-                      <SelectValue placeholder="Choose route" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {POPULAR_ROUTES.map((r) => (
-                        <SelectItem key={r.label} value={r.label} className="text-xs">
-                          {r.label} ({r.distance} km)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
 
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1 pt-1">
-                    <span>From: <strong>{originCity}</strong></span>
-                    <span>To: <strong>{destCity}</strong></span>
-                    <span>Drive: <strong>~{Math.round(drivingDurationMins / 60)}h {drivingDurationMins % 60}m</strong></span>
+                  {/* Starting Location (Origin) */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-[11px] text-muted-foreground">Starting Location (Origin):</Label>
+                      <button
+                        type="button"
+                        onClick={handleUseCurrentLocation}
+                        className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <Compass className="h-3 w-3" /> Use My Live GPS
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <MapPin className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-primary pointer-events-none" />
+                      <Input
+                        value={originCity}
+                        onChange={(e) => {
+                          setOriginCity(e.target.value);
+                          setSelectedRoutePreset('');
+                        }}
+                        placeholder="e.g. Noida, Delhi NCR, Mumbai, My Location..."
+                        className="h-9 pl-8 text-xs border-border/40"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Trip Destination */}
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-muted-foreground">Trip Destination:</Label>
+                    <div className="relative">
+                      <Navigation className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-emerald-500 pointer-events-none" />
+                      <Input
+                        value={destCity}
+                        onChange={(e) => {
+                          setDestCity(e.target.value);
+                          setSelectedRoutePreset('');
+                        }}
+                        placeholder="e.g. Agra, Jaipur, Chandigarh, Pune, Goa..."
+                        className="h-9 pl-8 text-xs border-border/40"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Calculate Route Button */}
+                  <Button
+                    type="button"
+                    onClick={() => fetchLiveGoogleRoute(originCity, destCity)}
+                    disabled={isRouting || !originCity.trim() || !destCity.trim()}
+                    className="w-full h-8 text-xs font-semibold ev-gradient shadow-xs gap-1.5"
+                  >
+                    {isRouting ? (
+                      <>
+                        <div className="h-3 w-3 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                        <span>Calculating Highway Route...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="h-3.5 w-3.5" />
+                        <span>Plan Route & Calculate EV Range</span>
+                      </>
+                    )}
+                  </Button>
+
+                  {/* Quick Popular Corridors */}
+                  <div className="pt-2 border-t border-border/20 space-y-1.5">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                      Or Choose Popular Corridor:
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {POPULAR_ROUTES.map((r) => {
+                        const isSelected = selectedRoutePreset === r.label;
+                        return (
+                          <button
+                            key={r.label}
+                            type="button"
+                            onClick={() => handleRoutePresetChange(r.label)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-all border ${
+                              isSelected
+                                ? 'bg-primary text-primary-foreground border-primary shadow-xs font-semibold'
+                                : 'bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground border-border/40'
+                            }`}
+                          >
+                            {r.origin} ➔ {r.dest} ({r.distance} km)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground px-2 py-1.5 bg-muted/20 rounded-lg border border-border/30">
+                    <span className="truncate max-w-[120px]">From: <strong className="text-foreground">{originCity}</strong></span>
+                    <span className="truncate max-w-[120px]">To: <strong className="text-foreground">{destCity}</strong></span>
+                    <span>Drive: <strong className="text-foreground">~{Math.round(drivingDurationMins / 60)}h {drivingDurationMins % 60}m</strong></span>
                   </div>
                 </div>
 

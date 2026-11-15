@@ -116,6 +116,30 @@ async function geocodeAddress(query) {
     }
   }
 
+  // OpenStreetMap Nominatim geocoding fallback for any city, town, or landmark in India
+  try {
+    const osmQuery = cleanQuery.includes('india') ? query : `${query}, India`;
+    const osmUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(osmQuery)}&format=json&limit=1`;
+    const osmRes = await fetch(osmUrl, {
+      headers: { 'User-Agent': 'EV-Charging-Platform-Routing/1.0' },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (osmRes.ok) {
+      const osmData = await osmRes.json();
+      if (Array.isArray(osmData) && osmData.length > 0) {
+        return {
+          success: true,
+          provider: 'openstreetmap',
+          lat: parseFloat(osmData[0].lat),
+          lng: parseFloat(osmData[0].lon),
+          formatted_address: osmData[0].display_name
+        };
+      }
+    }
+  } catch {
+    // fallback to default
+  }
+
   // Default to New Delhi if not matched
   return {
     success: true,
