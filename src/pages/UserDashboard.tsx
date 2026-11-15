@@ -4,7 +4,6 @@ import DashboardLayout from '@/components/DashboardLayout';
 import StationCard from '@/components/StationCard';
 import StationMap from '@/components/StationMap';
 import OnlineMapFetchModal from '@/components/OnlineMapFetchModal';
-import { UserTutorialGuide, UserTutorialButton } from '@/components/UserTutorial';
 import { useStations } from '@/hooks/useStations';
 import { useUserBookings } from '@/hooks/useBookings';
 import { useUserLocation } from '@/hooks/useUserLocation';
@@ -42,15 +41,7 @@ export default function UserDashboard() {
   const [vehicleFilter, setVehicleFilter] = useState<'car' | 'two_wheeler' | 'all'>('car');
   const [sortBy, setSortBy] = useState('score');
   const [radius, setRadius] = useState(50);
-  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [fetchModalOpen, setFetchModalOpen] = useState(false);
-
-  useEffect(() => {
-    const seen = localStorage.getItem('has_seen_ev_tutorial');
-    if (!seen) {
-      setTutorialOpen(true);
-    }
-  }, []);
 
   // Live user location with watchPosition
   const { latitude: userLat, longitude: userLng, loading: locationLoading, error: locationError } = useUserLocation();
@@ -155,7 +146,6 @@ export default function UserDashboard() {
               <Globe className="h-3.5 w-3.5" />
               <span>Fetch from Maps</span>
             </Button>
-            <UserTutorialButton onClick={() => setTutorialOpen(prev => !prev)} active={tutorialOpen} />
           </div>
         </div>
 
@@ -341,16 +331,6 @@ export default function UserDashboard() {
               </Button>
             )}
           </div>
-        )}
-
-        {/* Interactive Feature Guide (Positioned inline above the map - Zero Overlap!) */}
-        {tutorialOpen && (
-          <UserTutorialGuide
-            onClose={() => {
-              setTutorialOpen(false);
-              localStorage.setItem('has_seen_ev_tutorial', 'true');
-            }}
-          />
         )}
 
         {/* Map */}
