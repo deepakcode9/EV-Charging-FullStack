@@ -1,6 +1,9 @@
 // Built-in Visual Management Dashboard & Operator Cockpit for EV CSMS Backend
 // Inspired by SteVe (Smart Charging EVSE) & CitrineOS Central System
 
+const fs = require('fs');
+const path = require('path');
+
 function getDashboardHtml({ operatorToken = '' } = {}) {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1181,9 +1184,19 @@ function registerDashboardRoutes(app, options = {}) {
     res.send(getDashboardHtml({ operatorToken: token }));
   };
 
-  app.get('/', sendDashboard);
-  app.get('/dashboard', sendDashboard);
-  app.get('/admin', sendDashboard);
+  // Dedicated CSMS backend operator cockpit
+  app.get('/csms', sendDashboard);
+  app.get('/csms/dashboard', sendDashboard);
+  app.get('/api/csms', sendDashboard);
+
+  // If compiled frontend does not exist, fall back to CSMS on root and dashboard
+  const distPath = path.resolve(__dirname, '../dist');
+  const hasDist = fs.existsSync(distPath) && fs.existsSync(path.join(distPath, 'index.html'));
+  if (!hasDist) {
+    app.get('/', sendDashboard);
+    app.get('/dashboard', sendDashboard);
+    app.get('/admin', sendDashboard);
+  }
 }
 
 module.exports = {
