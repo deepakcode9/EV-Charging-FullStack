@@ -28,6 +28,7 @@ function createSecurity({ env, loadDb, saveDb, mailer, authFetch, clock = Date.n
   const adminEmails = allowList('ADMIN_EMAILS'), ownerEmails = allowList('STATION_OWNER_EMAILS');
   const roleFor = (email, userRole) => userRole || (adminEmails.has(email) ? 'admin' : ownerEmails.has(email) ? 'station_owner' : 'driver');
   const mailFrom = env.MAIL_FROM || env.SMTP_USER || '';
+  const brevoApiKey = env.BREVO_API_KEY || (env.SMTP_PASS?.startsWith('xkeysib-') ? env.SMTP_PASS : '');
   const smtpConfigured = !placeholder(env.SMTP_USER) && !placeholder(env.SMTP_PASS) && !!mailFrom;
   const transport = mailer || (smtpConfigured ? nodemailer.createTransport({
     host: env.SMTP_HOST || 'smtp.gmail.com', port: Number(env.SMTP_PORT || 465),
@@ -38,6 +39,28 @@ function createSecurity({ env, loadDb, saveDb, mailer, authFetch, clock = Date.n
 
   let mailReady = false, mailError = 'Email service not configured';
   const smtpReady = (async () => {
+    if (brevoApiKey) {
+      try {
+        const res = await (authFetch || fetch)('https://api.brevo.com/v3/account', {
+          headers: { 'api-key': brevoApiKey }
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          mailReady = true;
+          mailError = '';
+          console.info(`[Brevo API] Connection verified for ${data.email || 'account'}.`);
+          return true;
+        } else {
+          mailError = 'Brevo API authentication failed';
+          console.error('[Brevo API] Verification failed with status:', res.status);
+          return false;
+        }
+      } catch (err) {
+        mailError = 'Brevo API unreachable';
+        console.error('[Brevo API] Verification error:', err.message);
+        return false;
+      }
+    }
     if (!transport) { console.info(hosted ? '[SMTP] Optional booking-email sender not configured; login uses hosted email auth.' : '[SMTP] Not configured: set SMTP_USER, SMTP_PASS and MAIL_FROM.'); return false; }
     try { await transport.verify(); mailReady = true; mailError = ''; console.info('[SMTP] Connection verified.'); return true; }
     catch (error) { mailError = error.code === 'EAUTH' ? 'SMTP authentication failed. Check your Gmail App Password.' : 'SMTP connection failed. Check server settings and network.'; console.error('[SMTP] Verification failed:', error.code || 'SMTP_ERROR'); return false; }
@@ -95,7 +118,42 @@ function createSecurity({ env, loadDb, saveDb, mailer, authFetch, clock = Date.n
 
   async function dispatchEmail({ to, subject, html, text, type = 'booking' }) {
     await smtpReady;
-    if (!mailReady || !transport) { audit(to, type, false); return { sent:false, error:mailError }; }
+    if (!mailReady) { audit(to, type, false); return { sent:false, error:mailError }; }
+    if (brevoApiKey) {
+      try {
+        const senderEmail = (mailFrom.match(/<([^>]+)>/)?.[1] || mailFrom || 'donutmuzik@gmail.com').trim();
+        const senderName = (mailFrom.match(/^([^<]+)/)?.[1] || 'EV Charge').trim();
+        const payload = {
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+          textContent: text
+        };
+        const response = await (authFetch || fetch)('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'api-key': brevoApiKey,
+            'content-type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.message || `Brevo API HTTP ${response.status}`);
+        }
+        const result = await response.json().catch(() => ({}));
+        const messageId = result.messageId || `brevo-${Date.now()}`;
+        audit(to, type, true, messageId);
+        return { sent: true, messageId };
+      } catch (error) {
+        console.error('[Brevo API] Delivery failed:', error.message);
+        audit(to, type, false);
+        return { sent: false, error: 'Email delivery failed via Brevo API: ' + error.message };
+      }
+    }
+    if (!transport) { audit(to, type, false); return { sent:false, error:mailError }; }
     try {
       const info = await transport.sendMail({ from:mailFrom, to, subject, html, text });
       if (info.rejected?.length || !info.accepted?.length) throw new Error('Recipient rejected');
