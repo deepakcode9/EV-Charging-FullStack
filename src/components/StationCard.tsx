@@ -28,13 +28,15 @@ function StationCard({ station, recommendation, isTop }: Props) {
   return (
     <Card className={`ev-surface hover:border-primary/40 transition-all relative border border-border/40 shadow-xs rounded-xl w-full min-w-0 max-w-full overflow-hidden ${isTop ? 'ring-2 ring-primary/40' : ''}`}>
       {isTop && !meta.isTwoWheelerOnly && (recommendation?.stationScore ?? 0) > 0 && (
-        <div className="absolute -top-3 left-4 z-10">
-          <Badge className="ev-gradient border-0 gap-1 text-[11px] shadow-sm font-semibold">
-            <Star className="h-3 w-3" /> AI Recommended
-          </Badge>
+        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-3 sm:px-4 py-1.5 flex items-center justify-between text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+          <div className="flex items-center gap-1.5">
+            <Star className="h-3 w-3 fill-emerald-500 text-emerald-500 shrink-0" />
+            <span>AI Recommended Station</span>
+          </div>
+          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Top Match</span>
         </div>
       )}
-      <CardContent className="p-3 sm:p-4 pt-3.5 sm:pt-5 space-y-2.5 sm:space-y-3 min-w-0 max-w-full">
+      <CardContent className="p-3 sm:p-4 pt-3 sm:pt-4 space-y-2.5 sm:space-y-3 min-w-0 max-w-full">
         <div className="flex items-start justify-between gap-2 min-w-0">
           <div className="min-w-0 flex-1">
             <Link to={`/book/${station.id}`} className="hover:text-primary transition-colors block min-w-0">
