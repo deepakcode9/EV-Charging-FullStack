@@ -179,7 +179,7 @@ export function UserTutorialGuide({
       </div>
 
       {/* Guide Content */}
-      <div className="p-4 sm:p-5 grid md:grid-cols-12 gap-4 items-center">
+      <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
         <div className="md:col-span-7 space-y-2">
           <p className="text-sm text-foreground/90 leading-relaxed">
             {step.description}

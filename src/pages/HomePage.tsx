@@ -109,7 +109,7 @@ export default function HomePage() {
 
       {/* Feature Pillars */}
       <section className="container mx-auto px-4 pb-16 max-w-5xl">
-        <div className="grid md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {features.map((f, i) => (
             <motion.div
               key={f.title}

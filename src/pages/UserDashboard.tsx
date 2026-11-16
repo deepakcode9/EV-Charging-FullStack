@@ -130,7 +130,7 @@ export default function UserDashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0 max-w-full">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
@@ -342,7 +342,7 @@ export default function UserDashboard() {
         )}
 
         {/* Filters */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full min-w-0">
           <div className="col-span-2 relative w-full sm:flex-1 sm:min-w-[180px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search stations..." className="pl-9 h-9 text-xs" value={search} onChange={e => setSearch(e.target.value)} />
@@ -367,8 +367,8 @@ export default function UserDashboard() {
           <Select value={vehicleFilter} onValueChange={(v: any) => setVehicleFilter(v)}>
             <SelectTrigger className="w-full sm:w-[155px] h-9 text-xs font-semibold text-primary truncate"><SelectValue placeholder="Vehicle" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="car">🚗 4-Wheeler (Car/SUV)</SelectItem>
-              <SelectItem value="two_wheeler">🛵 2-Wheeler (Scooter)</SelectItem>
+              <SelectItem value="car">🚗 4-Wheeler (Car)</SelectItem>
+              <SelectItem value="two_wheeler">🛵 2-Wheeler</SelectItem>
               <SelectItem value="all">⚡ All Compatible</SelectItem>
             </SelectContent>
           </Select>
@@ -407,14 +407,14 @@ export default function UserDashboard() {
 
         {/* Stations Grid */}
         {isLoading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full min-w-0">
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-64 rounded-xl" />)}
           </div>
         ) : filteredStations.length === 0 ? (
           <Card className="ev-surface"><CardContent className="p-12 text-center text-muted-foreground">No stations found. {stations?.length === 0 && 'Ask an admin to add stations.'}</CardContent></Card>
         ) : (
           <>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full min-w-0">
               {filteredStations.slice(0, 5).map((station, idx) => (
                 <StationCard
                   key={station.id}

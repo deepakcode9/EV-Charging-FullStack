@@ -118,13 +118,13 @@ export function getStationFeatureMeta(station: {
 
   let vehicleBadgeText = '⚡ DC Fast (Cars & SUVs)';
   if (isTwoWheelerOnly) {
-    vehicleBadgeText = '🛵 2-Wheeler Only (No Car Fast Charge)';
+    vehicleBadgeText = '🛵 2-Wheeler Only';
   } else if (isCarFastCharge) {
-    vehicleBadgeText = '⚡ DC Fast (Cars & SUVs)';
+    vehicleBadgeText = '⚡ DC Fast (Cars)';
   } else if (isCarCompatible) {
-    vehicleBadgeText = '🚗 AC Destination (Cars)';
+    vehicleBadgeText = '🚗 AC Destination';
   } else {
-    vehicleBadgeText = '🔌 16A Slow Socket (Emergency Only)';
+    vehicleBadgeText = '🔌 16A Slow Socket';
   }
 
   // 3. Power rating
