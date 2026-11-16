@@ -4,7 +4,7 @@ import { RecommendationResult } from '@/lib/ai-recommendation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MapPin, Zap, Clock, DollarSign, Star, Navigation, ArrowRight } from 'lucide-react';
+import { MapPin, Zap, Clock, DollarSign, Star, Sparkles, Navigation, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AiScoreInfoButton } from '@/components/AiScoreExplainerModal';
 import { getStationFeatureMeta } from '@/lib/stationFeatures';
@@ -26,14 +26,26 @@ function StationCard({ station, recommendation, isTop }: Props) {
   const firstLineAddress = fullAddress.split(/\r?\n/)[0].trim();
 
   return (
-    <Card className={`ev-surface hover:border-primary/40 transition-all relative border border-border/40 shadow-xs rounded-xl w-full min-w-0 max-w-full overflow-hidden ${isTop ? 'ring-2 ring-primary/40' : ''}`}>
+    <Card className={`ev-surface hover:border-primary/40 transition-all relative border border-border/40 shadow-xs rounded-xl w-full min-w-0 max-w-full overflow-hidden ${isTop ? 'ring-2 ring-primary/60 shadow-md' : ''}`}>
       {isTop && !meta.isTwoWheelerOnly && (recommendation?.stationScore ?? 0) > 0 && (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-3 sm:px-4 py-1.5 flex items-center justify-between text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
-          <div className="flex items-center gap-1.5">
-            <Star className="h-3 w-3 fill-emerald-500 text-emerald-500 shrink-0" />
-            <span>AI Recommended Station</span>
+        <div className="ev-gradient px-3 sm:px-4 py-2 flex items-center justify-between text-white shadow-xs border-b border-white/15">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="flex items-center justify-center h-5 w-5 rounded-full bg-white/20 backdrop-blur-xs text-amber-300 shadow-2xs shrink-0">
+              <Sparkles className="h-3 w-3 fill-amber-300 text-amber-300" />
+            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-extrabold text-[11px] sm:text-xs tracking-wider uppercase truncate drop-shadow-xs">
+                AI Recommended Station
+              </span>
+              <span className="hidden sm:inline-block text-[10px] text-white/80 font-medium shrink-0">
+                • Best Route & Speed
+              </span>
+            </div>
           </div>
-          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Top Match</span>
+          <div className="flex items-center gap-1.5 bg-black/25 backdrop-blur-md px-2 sm:px-2.5 py-0.5 rounded-full border border-white/20 text-[10px] font-bold text-white tracking-wide shrink-0 shadow-2xs">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+            <span>#1 Match</span>
+          </div>
         </div>
       )}
       <CardContent className="p-3 sm:p-4 pt-3 sm:pt-4 space-y-2.5 sm:space-y-3 min-w-0 max-w-full">
