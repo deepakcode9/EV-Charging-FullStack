@@ -147,7 +147,7 @@ function MobileBottomNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/60 py-1 px-1 flex justify-around items-center shadow-lg">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/60 py-1 px-1 flex justify-around items-center shadow-lg pb-[max(0.35rem,env(safe-area-inset-bottom))]">
       {mobileNavItems.map((item) => {
         const isActive =
           currentPath === item.url ||
@@ -156,7 +156,7 @@ function MobileBottomNav() {
           <Link
             key={item.title}
             to={item.url}
-            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 px-1.5 rounded-lg transition-colors text-center ${
+            className={`flex flex-col items-center justify-center min-w-[54px] min-h-[48px] py-1 px-1 rounded-lg transition-colors text-center ${
               isActive
                 ? 'text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
@@ -183,15 +183,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full max-w-full overflow-x-hidden">
         <AppSidebarContent />
-        <div className="flex-1 flex flex-col min-w-0 max-w-full">
+        <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden">
           <header className="h-14 flex items-center justify-between border-b border-border/40 px-3 sm:px-4 bg-card/80 backdrop-blur-sm sticky top-0 z-30">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <SidebarTrigger className="h-9 w-9 shrink-0" />
               <Link
                 to="/dashboard"
-                className="md:hidden flex items-center gap-1.5 font-display font-bold text-sm tracking-tight"
+                className="md:hidden flex items-center gap-1.5 font-display font-bold text-sm tracking-tight truncate shrink-0"
               >
                 <div className="h-6 w-6 rounded ev-gradient flex items-center justify-center shrink-0">
                   <Zap className="h-3.5 w-3.5 text-primary-foreground" />
@@ -199,7 +199,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <span>EV Charge</span>
               </Link>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {user?.role === 'station_owner' && (
                 <Link
                   to="/station-owner"
@@ -212,10 +212,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               )}
 
               {user ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 sm:gap-1.5">
                   <Link
                     to="/profile"
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted/60 hover:bg-muted text-xs font-medium text-foreground transition-colors max-w-[150px] truncate"
+                    className="flex items-center gap-1 px-2 py-1 rounded-full bg-muted/60 hover:bg-muted text-xs font-medium text-foreground transition-colors max-w-[110px] xs:max-w-[140px] sm:max-w-[180px] truncate"
                     title={user.email}
                   >
                     <User className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -225,7 +225,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     variant="ghost"
                     size="icon"
                     onClick={signOut}
-                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                    className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
                     title="Sign Out"
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -243,7 +243,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               )}
             </div>
           </header>
-          <main className="flex-1 p-3 sm:p-4 md:p-6 pb-20 md:pb-6 min-w-0 max-w-full overflow-x-hidden">
+          <main className="flex-1 p-3 sm:p-4 md:p-6 pb-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] md:pb-6 min-w-0 max-w-full overflow-x-hidden">
             {children}
           </main>
           <MobileBottomNav />

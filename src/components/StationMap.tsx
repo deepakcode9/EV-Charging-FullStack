@@ -19,6 +19,7 @@ import {
   TrafficLayer,
 } from '@react-google-maps/api';
 import { Station } from '@/hooks/useStations';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,8 @@ import {
   Route,
   Layers,
   Info,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 
 const DEG2RAD = 0.017453292519943295;
@@ -207,6 +210,8 @@ export function StationMap({
     libraries: GOOGLE_LIBRARIES,
   });
 
+  const isMobile = useIsMobile();
+  const [isTouchActive, setIsTouchActive] = useState(false);
   const [mapEngine, setMapEngine] = useState<'google' | 'leaflet'>('leaflet');
   const [mapLayer, setMapLayer] = useState<'streets' | 'satellite' | 'traffic'>('streets');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -594,200 +599,229 @@ export function StationMap({
       className={`isolate relative z-0 rounded-2xl overflow-hidden border border-border shadow-xl transition-all duration-300 flex flex-col w-full max-w-full min-w-0 ${
         isExpanded
           ? 'fixed inset-2 sm:inset-3 z-[9000] h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]'
-          : 'h-[400px] sm:h-[500px] md:h-[620px]'
+          : 'h-[320px] sm:h-[460px] md:h-[600px]'
       }`}
     >
-      {/* Top Floating Control Bar */}
-      <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-[1000] flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
-        {/* Left Side: Search & Quick Filters */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          {/* In-Map Quick Search */}
-          <div className="relative min-w-[140px] xs:min-w-[180px] sm:min-w-[260px] max-w-[320px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search station, city..."
-              className="h-8 sm:h-9 pl-8 pr-7 text-xs bg-background/95 backdrop-blur-md border-border shadow-md rounded-full focus-visible:ring-primary"
-            />
-            {searchQuery && (
+      {/* Top Floating Control Stack (Single Vertical Flexbox Container to Prevent Any Element Collisions) */}
+      <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-[1000] flex flex-col gap-1.5 pointer-events-none">
+        {/* Row 1: Search, Filter, and Controls */}
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full">
+          {/* Left Side: Search & Quick Filters */}
+          <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-1 min-w-0">
+            {/* In-Map Quick Search */}
+            <div className="relative flex-1 xs:flex-initial min-w-0 xs:min-w-[150px] sm:min-w-[240px] max-w-[280px]">
+              <Search className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search station, city..."
+                className="h-8 sm:h-9 pl-7 sm:pl-8 pr-7 text-xs bg-background/95 backdrop-blur-md border-border shadow-md rounded-full focus-visible:ring-primary truncate"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Available Slots Toggle */}
+            <button
+              type="button"
+              onClick={() => setOnlyAvailable(!onlyAvailable)}
+              className={`h-8 sm:h-9 px-2 sm:px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md backdrop-blur-md border shrink-0 ${
+                onlyAvailable
+                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-emerald-500/20'
+                  : 'bg-background/95 text-muted-foreground hover:text-foreground border-border'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  onlyAvailable ? 'bg-white' : 'bg-emerald-500'
+                }`}
+              />
+              <span className="hidden xs:inline">Available ({stations.filter((s) => s.available_slots > 0).length})</span>
+              <span className="xs:hidden">Free</span>
+            </button>
+
+            {/* Quick Nearest Button */}
+            {userLocation && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={handleFindNearest}
+                className="hidden sm:flex h-8 sm:h-9 px-2.5 sm:px-3 rounded-full text-xs font-semibold items-center gap-1.5 transition-all shadow-md backdrop-blur-md border bg-background/95 hover:bg-primary/10 text-primary border-primary/30 shrink-0"
+                title="Quickly find closest available charger"
               >
-                <X className="h-3 w-3" />
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <span>Nearest Free</span>
               </button>
             )}
-          </div>
 
-          {/* Available Slots Toggle */}
-          <button
-            type="button"
-            onClick={() => setOnlyAvailable(!onlyAvailable)}
-            className={`h-8 sm:h-9 px-2.5 sm:px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md backdrop-blur-md border ${
-              onlyAvailable
-                ? 'bg-emerald-600 text-white border-emerald-500 shadow-emerald-500/20'
-                : 'bg-background/95 text-muted-foreground hover:text-foreground border-border'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                onlyAvailable ? 'bg-white' : 'bg-emerald-500'
-              }`}
-            />
-            <span className="hidden xs:inline">Available ({stations.filter((s) => s.available_slots > 0).length})</span>
-            <span className="xs:hidden">Free</span>
-          </button>
-
-          {/* Quick Nearest Button */}
-          {userLocation && (
-            <button
-              type="button"
-              onClick={handleFindNearest}
-              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md backdrop-blur-md border bg-background/95 hover:bg-primary/10 text-primary border-primary/30"
-              title="Quickly find closest available charger"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="hidden sm:inline">Nearest Free</span>
-            </button>
-          )}
-
-          {/* Engine Indicator / Toggle */}
-          {hasValidGoogleKey && isGoogleLoaded && (
-            <button
-              type="button"
-              onClick={() =>
-                setMapEngine(mapEngine === 'google' ? 'leaflet' : 'google')
-              }
-              className="h-8 sm:h-9 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-md backdrop-blur-md border bg-background/95 text-foreground hover:bg-muted"
-              title="Toggle between Google Maps JS SDK and Leaflet Raster"
-            >
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>{mapEngine === 'google' ? '3D' : 'Tiles'}</span>
-            </button>
-          )}
-
-          {/* Station Counter Badge */}
-          <div className="hidden lg:flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold bg-background/95 backdrop-blur-md border border-border shadow-md text-foreground">
-            <Zap className="h-3.5 w-3.5 text-primary" />
-            <span>{mapMarkers.length} pins showing</span>
-            <span className="text-[10px] text-muted-foreground font-normal">
-              ({filteredStations.length} matching • {stations.length} total)
-            </span>
-          </div>
-        </div>
-
-        {/* Right Side: Map Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
-          {/* Layer Switcher */}
-          <div className="hidden md:flex items-center bg-background/95 backdrop-blur-md rounded-full border border-border shadow-md p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setMapLayer('streets')}
-              className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
-                mapLayer === 'streets'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Map
-            </button>
-            <button
-              type="button"
-              onClick={() => setMapLayer('satellite')}
-              className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
-                mapLayer === 'satellite'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Satellite
-            </button>
-            <button
-              type="button"
-              onClick={() => setMapLayer('traffic')}
-              className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
-                mapLayer === 'traffic'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Traffic
-            </button>
-          </div>
-
-          {/* My Location Recenter */}
-          {userLocation && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="h-8 sm:h-9 px-2 sm:px-3 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-md text-xs font-medium gap-1.5 hover:bg-background"
-              onClick={recenterToUser}
-              title="Recenter to my live GPS location"
-            >
-              <Compass className="h-4 w-4 text-primary animate-spin-slow" />
-              <span className="hidden sm:inline">GPS</span>
-            </Button>
-          )}
-
-          {/* Fullscreen Toggle */}
-          <Button
-            size="icon"
-            variant="secondary"
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-md hover:bg-background"
-            onClick={() => setIsExpanded(!isExpanded)}
-            title={isExpanded ? 'Minimize map' : 'Expand full screen'}
-          >
-            {isExpanded ? (
-              <Minimize2 className="h-4 w-4" />
-            ) : (
-              <Maximize2 className="h-4 w-4" />
+            {/* Engine Indicator / Toggle */}
+            {hasValidGoogleKey && isGoogleLoaded && (
+              <button
+                type="button"
+                onClick={() =>
+                  setMapEngine(mapEngine === 'google' ? 'leaflet' : 'google')
+                }
+                className="hidden xs:flex h-8 sm:h-9 px-2.5 rounded-full text-[11px] font-semibold items-center gap-1 shadow-md backdrop-blur-md border bg-background/95 text-foreground hover:bg-muted shrink-0"
+                title="Toggle between Google Maps JS SDK and Leaflet Raster"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>{mapEngine === 'google' ? '3D' : 'Tiles'}</span>
+              </button>
             )}
-          </Button>
-        </div>
-      </div>
 
-      {/* Quick City & Regional Hub Jump Bar */}
-      <div className="absolute top-12 sm:top-14 left-2 sm:left-3 right-2 sm:right-3 z-[999] flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto py-0.5 sm:py-1">
-        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider bg-background/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-border shadow-xs shrink-0 flex items-center gap-1">
-          <Sparkles className="h-3 w-3 text-primary" /> India Hubs:
-        </span>
-        {userLocation && (
-          <button
-            type="button"
-            onClick={recenterToUser}
-            className={`px-3 py-1 rounded-full text-[11px] font-semibold border shadow-xs shrink-0 transition-all flex items-center gap-1.5 ${
-              activeHub === 'Near Me'
-                ? 'bg-primary text-primary-foreground border-primary shadow-primary/20 shadow-md font-bold'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-            }`}
-          >
-            <Compass className="h-3.5 w-3.5 animate-spin-slow text-emerald-500" />
-            <span>📍 My Location</span>
-          </button>
-        )}
-        {INDIA_HUBS.map((hub) => {
-          const isActive = activeHub === hub.name;
-          return (
+            {/* Station Counter Badge */}
+            <div className="hidden lg:flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold bg-background/95 backdrop-blur-md border border-border shadow-md text-foreground shrink-0">
+              <Zap className="h-3.5 w-3.5 text-primary" />
+              <span>{mapMarkers.length} pins showing</span>
+              <span className="text-[10px] text-muted-foreground font-normal">
+                ({filteredStations.length} matching • {stations.length} total)
+              </span>
+            </div>
+          </div>
+
+          {/* Right Side: Map Controls */}
+          <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0">
+            {/* Mobile Touch Lock/Unlock Pill */}
+            {isMobile && !isExpanded && (
+              <button
+                type="button"
+                onClick={() => setIsTouchActive(!isTouchActive)}
+                className={`h-8 px-2 sm:px-2.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-md backdrop-blur-md border transition-all ${
+                  isTouchActive
+                    ? 'bg-amber-500 text-white border-amber-600 shadow-amber-500/30'
+                    : 'bg-background/95 text-foreground hover:bg-muted border-border'
+                }`}
+                title={isTouchActive ? 'Tap to lock map scroll' : 'Tap to interact with map'}
+              >
+                {isTouchActive ? (
+                  <>
+                    <Unlock className="h-3 w-3" />
+                    <span>Pan Active</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-3 w-3 text-muted-foreground" />
+                    <span>Pan Locked</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {/* Layer Switcher (Desktop) */}
+            <div className="hidden md:flex items-center bg-background/95 backdrop-blur-md rounded-full border border-border shadow-md p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setMapLayer('streets')}
+                className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
+                  mapLayer === 'streets'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Map
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapLayer('satellite')}
+                className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
+                  mapLayer === 'satellite'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Satellite
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapLayer('traffic')}
+                className={`px-2.5 py-1 rounded-full font-medium transition-colors ${
+                  mapLayer === 'traffic'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Traffic
+              </button>
+            </div>
+
+            {/* My Location Recenter */}
+            {userLocation && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3 p-0 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-md text-xs font-medium gap-1.5 hover:bg-background shrink-0"
+                onClick={recenterToUser}
+                title="Recenter to my live GPS location"
+              >
+                <Compass className="h-4 w-4 text-primary animate-spin-slow" />
+                <span className="hidden sm:inline">GPS</span>
+              </Button>
+            )}
+
+            {/* Fullscreen Toggle */}
+            <Button
+              size="icon"
+              variant="secondary"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-background/95 backdrop-blur-md border border-border shadow-md hover:bg-background shrink-0"
+              onClick={() => setIsExpanded(!isExpanded)}
+              title={isExpanded ? 'Minimize map' : 'Expand full screen'}
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </div>
+
+        {/* Row 2: Quick City & Regional Hub Jump Bar */}
+        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pointer-events-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider bg-background/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-border shadow-xs shrink-0 flex items-center gap-1">
+            <Sparkles className="h-3 w-3 text-primary" /> India Hubs:
+          </span>
+          {userLocation && (
             <button
-              key={hub.name}
               type="button"
-              onClick={() => handleHubClick(hub)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold border shadow-xs shrink-0 transition-all ${
-                isActive
+              onClick={recenterToUser}
+              className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-semibold border shadow-xs shrink-0 transition-all flex items-center gap-1.5 ${
+                activeHub === 'Near Me'
                   ? 'bg-primary text-primary-foreground border-primary shadow-primary/20 shadow-md font-bold'
-                  : 'bg-background/90 backdrop-blur-md hover:bg-primary/10 hover:text-primary hover:border-primary/40 text-foreground border-border'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
               }`}
             >
-              {hub.name}
+              <Compass className="h-3.5 w-3.5 animate-spin-slow text-emerald-500" />
+              <span>📍 My Location</span>
             </button>
-          );
-        })}
+          )}
+          {INDIA_HUBS.map((hub) => {
+            const isActive = activeHub === hub.name;
+            return (
+              <button
+                key={hub.name}
+                type="button"
+                onClick={() => handleHubClick(hub)}
+                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] font-semibold border shadow-xs shrink-0 transition-all ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground border-primary shadow-primary/20 shadow-md font-bold'
+                    : 'bg-background/90 backdrop-blur-md hover:bg-primary/10 hover:text-primary hover:border-primary/40 text-foreground border-border'
+                }`}
+              >
+                {hub.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Main Interactive Map Canvas */}
-      <div className="relative flex-1 w-full h-full min-h-[380px]">
+      <div className="relative flex-1 w-full h-full min-h-[260px]">
         {/* ENGINE 1: Native Google Maps JS SDK (when API key is loaded and engine selected) */}
         {hasValidGoogleKey && isGoogleLoaded && mapEngine === 'google' ? (
           <GoogleMap
@@ -800,6 +834,7 @@ export function StationMap({
             options={{
               disableDefaultUI: true,
               zoomControl: true,
+              gestureHandling: isMobile && !isExpanded && !isTouchActive ? 'none' : 'greedy',
               mapTypeId:
                 mapLayer === 'satellite'
                   ? 'hybrid'
@@ -900,7 +935,8 @@ export function StationMap({
             center={initialCenter}
             zoom={center ? 14 : userLocation ? 14 : 6}
             zoomControl={false}
-            scrollWheelZoom={true}
+            scrollWheelZoom={!isMobile || isExpanded}
+            dragging={!isMobile || isExpanded || isTouchActive}
             style={{ width: '100%', height: '100%' }}
             attributionControl={false}
           >
@@ -1008,28 +1044,28 @@ export function StationMap({
 
         {/* Floating Bottom Card: Detailed Selected Station Hub */}
         {selectedStation && (
-          <div className="absolute bottom-4 sm:bottom-6 left-3 right-3 sm:left-4 sm:right-auto sm:w-[430px] z-[1000] bg-background/95 backdrop-blur-xl border border-primary/20 shadow-2xl rounded-2xl p-4 animate-in slide-in-from-bottom-4 duration-300">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-display font-bold text-base leading-tight text-foreground">
+          <div className="absolute bottom-14 sm:bottom-6 left-2 right-2 sm:left-4 sm:right-auto sm:w-[420px] max-h-[70vh] overflow-y-auto z-[1000] bg-background/95 backdrop-blur-xl border border-primary/20 shadow-2xl rounded-2xl p-3.5 sm:p-4 animate-in slide-in-from-bottom-4 duration-300">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-display font-bold text-sm sm:text-base leading-tight text-foreground truncate max-w-[240px]">
                     {selectedStation.name}
                   </span>
                   <Badge
                     variant={selectedStation.available_slots > 0 ? 'default' : 'destructive'}
-                    className="text-[10px] uppercase font-bold tracking-wider"
+                    className="text-[10px] uppercase font-bold tracking-wider shrink-0"
                   >
                     {selectedStation.available_slots > 0
                       ? `${selectedStation.available_slots} Free`
                       : 'Full'}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 min-w-0">
                   <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />
                   <span className="truncate">{selectedStation.location}</span>
                 </p>
                 {selectedStation.operator && (
-                  <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold">
+                  <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold max-w-full truncate">
                     <span>⚡ Operator: {selectedStation.operator}</span>
                     {selectedStation.max_power_kw && (
                       <span>• {selectedStation.max_power_kw} kW</span>
@@ -1044,7 +1080,7 @@ export function StationMap({
                   setGoogleDirections(null);
                   setRouteInfo(null);
                 }}
-                className="text-muted-foreground hover:text-foreground rounded-full p-1 transition-colors"
+                className="h-8 w-8 rounded-full bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 transition-colors shadow-xs"
                 title="Close"
               >
                 <X className="h-4 w-4" />
@@ -1102,7 +1138,7 @@ export function StationMap({
                 asChild
                 variant="outline"
                 size="sm"
-                className="h-9 px-3 text-xs gap-1.5 border-border hover:bg-muted"
+                className="h-9 px-3 text-xs gap-1.5 border-border hover:bg-muted shrink-0"
               >
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selectedStation.latitude},${selectedStation.longitude}`}
@@ -1111,9 +1147,22 @@ export function StationMap({
                   title="Open driving navigation in Google Maps app"
                 >
                   <Navigation className="h-3.5 w-3.5 text-blue-500" />
-                  <span>Google Maps</span>
+                  <span className="hidden xs:inline">Google Maps</span>
                   <ExternalLink className="h-3 w-3 opacity-60" />
                 </a>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedStation(null);
+                  setGoogleDirections(null);
+                  setRouteInfo(null);
+                }}
+                className="sm:hidden h-9 px-2 text-xs text-muted-foreground hover:text-foreground shrink-0"
+              >
+                Close
               </Button>
             </div>
           </div>
@@ -1132,7 +1181,7 @@ export function StationMap({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 w-full max-w-full min-w-0 scrollbar-thin scrollbar-thumb-muted-foreground/20">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 w-full max-w-full min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {carouselStations.map((st) => {
             const isSelected = selectedStation?.id === st.id;
             const dist = userLocation

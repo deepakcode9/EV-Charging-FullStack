@@ -177,14 +177,14 @@ export default function UserDashboard() {
         </div>
 
         {/* Dashboard Metrics (Total Bookings & Active/Upcoming Bookings - No Top Score) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
           {[
             {
               label: 'Total Stations',
               value: stations?.length ?? 0,
               icon: MapPin,
               color: 'text-primary',
-              subtitle: 'Active charging network',
+              subtitle: 'Active network',
               onClick: () => navigate('/stations'),
             },
             {
@@ -192,7 +192,7 @@ export default function UserDashboard() {
               value: stations?.reduce((s, st) => s + (st.available_slots || 0), 0) ?? 0,
               icon: Zap,
               color: 'text-amber-500',
-              subtitle: 'Ready to charge now',
+              subtitle: 'Ready now',
               onClick: () => setSlotsFilter('available'),
             },
             {
@@ -200,7 +200,7 @@ export default function UserDashboard() {
               value: totalBookings,
               icon: CalendarDays,
               color: 'text-blue-500',
-              subtitle: 'All reservation history',
+              subtitle: 'All history',
               onClick: () => navigate('/bookings'),
             },
             {
@@ -208,7 +208,7 @@ export default function UserDashboard() {
               value: activeBookingsCount,
               icon: CalendarCheck,
               color: 'text-emerald-500',
-              subtitle: `${upcomingBookings.length} upcoming slot${upcomingBookings.length !== 1 ? 's' : ''}`,
+              subtitle: `${upcomingBookings.length} upcoming`,
               onClick: () => navigate('/bookings'),
             },
           ].map((s) => (
@@ -217,10 +217,10 @@ export default function UserDashboard() {
               onClick={s.onClick}
               className="ev-surface border border-border/40 shadow-xs rounded-xl min-w-0 cursor-pointer hover:border-primary/50 transition-all hover:shadow-sm"
             >
-              <CardContent className="p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <s.icon className={`h-6 w-6 sm:h-7 sm:w-7 shrink-0 ${s.color}`} />
+              <CardContent className="p-2.5 sm:p-3.5 flex items-center gap-2 sm:gap-3 min-w-0">
+                <s.icon className={`h-5 w-5 sm:h-7 sm:w-7 shrink-0 ${s.color}`} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{s.value}</div>
+                  <div className="text-lg sm:text-2xl font-bold text-foreground truncate">{s.value}</div>
                   <div className="text-[11px] sm:text-xs text-muted-foreground truncate">{s.label}</div>
                   {s.subtitle && (
                     <div className="text-[10px] text-primary/80 truncate mt-0.5">{s.subtitle}</div>
@@ -342,13 +342,13 @@ export default function UserDashboard() {
         )}
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="relative w-full sm:flex-1 sm:min-w-[180px]">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
+          <div className="col-span-2 relative w-full sm:flex-1 sm:min-w-[180px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search stations..." className="pl-9 h-9 text-xs" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Select value={speedFilter} onValueChange={setSpeedFilter}>
-            <SelectTrigger className="flex-1 min-w-[120px] sm:flex-initial sm:w-[130px] h-9 text-xs"><SelectValue placeholder="Speed" /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[130px] h-9 text-xs"><SelectValue placeholder="Speed" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Speeds</SelectItem>
               <SelectItem value="standard">Standard</SelectItem>
@@ -358,14 +358,14 @@ export default function UserDashboard() {
             </SelectContent>
           </Select>
           <Select value={slotsFilter} onValueChange={setSlotsFilter}>
-            <SelectTrigger className="flex-1 min-w-[120px] sm:flex-initial sm:w-[140px] h-9 text-xs"><SelectValue placeholder="Slots" /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[130px] h-9 text-xs"><SelectValue placeholder="Slots" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Stations</SelectItem>
               <SelectItem value="available">Available Only</SelectItem>
             </SelectContent>
           </Select>
           <Select value={vehicleFilter} onValueChange={(v: any) => setVehicleFilter(v)}>
-            <SelectTrigger className="flex-1 min-w-[140px] sm:flex-initial sm:w-[160px] h-9 text-xs font-semibold text-primary"><SelectValue placeholder="Vehicle" /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[155px] h-9 text-xs font-semibold text-primary truncate"><SelectValue placeholder="Vehicle" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="car">🚗 4-Wheeler (Car/SUV)</SelectItem>
               <SelectItem value="two_wheeler">🛵 2-Wheeler (Scooter)</SelectItem>
@@ -373,14 +373,14 @@ export default function UserDashboard() {
             </SelectContent>
           </Select>
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="flex-1 min-w-[120px] sm:flex-initial sm:w-[130px] h-9 text-xs"><SelectValue placeholder="Sort" /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[130px] h-9 text-xs"><SelectValue placeholder="Sort" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="score">Best Score</SelectItem>
               <SelectItem value="distance">Nearest</SelectItem>
               <SelectItem value="price">Cheapest</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto min-w-[160px] py-1 px-2.5 rounded-lg bg-card/60 border border-border/40 sm:border-0 sm:bg-transparent">
+          <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto min-w-[150px] py-1 px-2.5 rounded-lg bg-card/60 border border-border/40 sm:border-0 sm:bg-transparent">
             <span className="text-xs text-muted-foreground whitespace-nowrap">Within {radius}km</span>
             <Slider value={[radius]} onValueChange={v => setRadius(v[0])} min={5} max={50} step={5} className="w-24" />
           </div>
